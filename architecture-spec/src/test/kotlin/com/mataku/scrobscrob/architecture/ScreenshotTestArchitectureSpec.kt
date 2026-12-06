@@ -11,7 +11,7 @@ class ScreenshotTestArchitectureSpec : DescribeSpec({
   val testFiles = Konsist.scopeFromTest().files
     .filterNot { it.path.contains("/architecture-spec/") }
 
-  describe("Screenshot test conventions (testing.md)") {
+  describe("Screenshot test conventions") {
 
     it("JVM screenshot classes carry @Tag(\"VRT\")") {
       val violations = testFiles

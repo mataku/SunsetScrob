@@ -1,8 +1,10 @@
 package com.mataku.scrobscrob.core.entity
 
+import androidx.compose.runtime.Immutable
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
+@Immutable
 data class TrackInfo(
   val duration: Long = 0L,
   val artist: TrackArtist,
@@ -17,6 +19,7 @@ data class TrackInfo(
   val userLoved: Boolean = false
 )
 
+@Immutable
 data class TrackArtist(
   val name: String,
   val url: String

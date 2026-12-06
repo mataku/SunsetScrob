@@ -18,7 +18,7 @@ class ModuleDependencyArchitectureSpec : DescribeSpec({
     .filterNot { it.path.contains("/architecture-spec/") }
     .filter { it.path.isProductionSourcePath() }
 
-  describe("Module dependency rules (AGENTS.md Rule 1)") {
+  describe("Module dependency rules") {
 
     it(":core must not depend on any other project module") {
       val violations = files
@@ -29,7 +29,7 @@ class ModuleDependencyArchitectureSpec : DescribeSpec({
           }
         }
       withClue(
-        ":core is the pure layer. Violates AGENTS.md Rule 1. Offending files:\n" +
+        ":core is the pure layer. Offending files:\n" +
           violations.joinToString("\n") { it.path },
       ) { violations.shouldBeEmpty() }
     }
@@ -45,7 +45,7 @@ class ModuleDependencyArchitectureSpec : DescribeSpec({
           }
         }
       withClue(
-        ":ui_common may depend on :core only. Violates AGENTS.md Rule 1. Offending files:\n" +
+        ":ui_common may depend on :core only. Offending files:\n" +
           violations.joinToString("\n") { it.path },
       ) { violations.shouldBeEmpty() }
     }
@@ -58,7 +58,7 @@ class ModuleDependencyArchitectureSpec : DescribeSpec({
         .filter { it.path.contains("/data/db/src/") }
         .filter { file -> file.imports.any { it.name.startsWith("${ROOT}data.api.") } }
       withClue(
-        ":data:api and :data:db are peers and must not cross-import. Violates AGENTS.md Rule 1. Offending files:\n" +
+        ":data:api and :data:db are peers and must not cross-import. Offending files:\n" +
           (apiViolations + dbViolations).joinToString("\n") { it.path },
       ) { (apiViolations + dbViolations).shouldBeEmpty() }
     }
@@ -72,7 +72,7 @@ class ModuleDependencyArchitectureSpec : DescribeSpec({
           file.imports.any { imp -> forbidden.any { imp.name.startsWith(it) } }
         }
       withClue(
-        ":data:repository sits below the UI layer. Violates AGENTS.md Rule 1. Offending files:\n" +
+        ":data:repository sits below the UI layer. Offending files:\n" +
           violations.joinToString("\n") { it.path },
       ) { violations.shouldBeEmpty() }
     }
@@ -82,7 +82,7 @@ class ModuleDependencyArchitectureSpec : DescribeSpec({
         .filter { it.path.contains("/feature/") && it.path.contains("/src/") }
         .filter { file -> file.imports.any { it.name.startsWith("${ROOT}data.api.") } }
       withClue(
-        "Features must go through :data:repository, not :data:api. Violates AGENTS.md Rule 1. Offending files:\n" +
+        "Features must go through :data:repository, not :data:api. Offending files:\n" +
           violations.joinToString("\n") { it.path },
       ) { violations.shouldBeEmpty() }
     }
@@ -92,7 +92,7 @@ class ModuleDependencyArchitectureSpec : DescribeSpec({
         .filter { it.path.contains("/feature/") && it.path.contains("/src/") }
         .filter { file -> file.imports.any { it.name.startsWith("${ROOT}data.db.") } }
       withClue(
-        "Features must go through :data:repository, not :data:db. Violates AGENTS.md Rule 1. Offending files:\n" +
+        "Features must go through :data:repository, not :data:db. Offending files:\n" +
           violations.joinToString("\n") { it.path },
       ) { violations.shouldBeEmpty() }
     }
@@ -115,7 +115,7 @@ class ModuleDependencyArchitectureSpec : DescribeSpec({
         }
       withClue(
         ":feature:home is the only feature that may depend on other features. " +
-          "Violates AGENTS.md Rule 1. Offending files:\n" +
+          " Offending files:\n" +
           violations.joinToString("\n") { (file, imps) ->
             "${file.path} -> ${imps.joinToString { it.name }}"
           },
@@ -135,7 +135,7 @@ class ModuleDependencyArchitectureSpec : DescribeSpec({
       withClue(
         "Material 3 is wrapped by the SunsetX components in :ui_common; " +
           ":test_helper:integration is allowed only so screenshots can disable ripples. " +
-          "See DESIGN.md \"Custom wrappers (SunsetX)\". Offending files:\n" +
+          "Use or add a SunsetX wrapper in :ui_common instead. Offending files:\n" +
           violations.joinToString("\n") { it.path },
       ) { violations.shouldBeEmpty() }
     }
@@ -146,6 +146,19 @@ class ModuleDependencyArchitectureSpec : DescribeSpec({
         .filterNot { it.path.contains("/feature/auth/") }
       withClue(
         ":feature:auth is the only module allowed to import androidx.browser (Auth Tab / Custom Tabs). Offending files:\n" +
+          violations.joinToString("\n") { it.path },
+      ) { violations.shouldBeEmpty() }
+    }
+    it("only :ui_common may import Coil's Compose API or declare raw colors") {
+      val violations = files
+        .filter { it.path.isProductionSourcePath() }
+        .filterNot { it.path.contains("/ui_common/src/") }
+        .filter { file ->
+          file.imports.any { it.name.startsWith("coil3.compose") } || file.text.contains("Color(0x")
+        }
+      withClue(
+        "Images go through the :ui_common artwork composables and colors through " +
+          "LocalAppTheme.current.<role>Color(); add a missing role or wrapper to :ui_common. Offending files:\n" +
           violations.joinToString("\n") { it.path },
       ) { violations.shouldBeEmpty() }
     }

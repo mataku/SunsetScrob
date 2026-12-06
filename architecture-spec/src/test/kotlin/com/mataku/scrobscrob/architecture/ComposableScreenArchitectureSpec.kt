@@ -9,7 +9,7 @@ class ComposableScreenArchitectureSpec : DescribeSpec({
 
   val scope = Konsist.scopeFromProduction()
 
-  describe("Composable screen conventions (AGENTS.md Rule 4)") {
+  describe("Composable screen conventions") {
 
     it("`*Screen` @Composable functions in feature modules live in `...ui.screen`") {
       scope.functions()
@@ -19,7 +19,7 @@ class ComposableScreenArchitectureSpec : DescribeSpec({
         // ui_common hosts reusable templates (atomic design), not feature screens.
         .filterNot { it.resideInPackage("..ui_common..") }
         .assertTrue(
-          additionalMessage = "`*Screen` composables in feature modules must live in `...ui.screen`. AGENTS.md Rule 4.",
+          additionalMessage = "`*Screen` composables in feature modules must live in `...ui.screen`.",
         ) { it.resideInPackage("..ui.screen..") }
     }
 
@@ -31,7 +31,17 @@ class ComposableScreenArchitectureSpec : DescribeSpec({
       scope.functions()
         .filter { fn -> fn.annotations.any { it.name == "Preview" } }
         .filterNot { fn -> fn.annotations.any { it.name == "Suppress" && it.text.contains("PreviewNotPrivate") } }
-        .assertTrue(additionalMessage = "@Preview composables must be private (coding-conventions.md).") { it.hasPrivateModifier }
+        .assertTrue(additionalMessage = "@Preview composables must be private.") { it.hasPrivateModifier }
+    }
+
+    it("@Preview composables render inside SunsetThemePreview") {
+      scope.functions()
+        .filter { fn -> fn.annotations.any { it.name == "Preview" } }
+        .assertTrue(
+          additionalMessage = "Wrap previews in SunsetThemePreview { }; it already provides a SunsetSurface, " +
+            "so do not add another Surface.",
+        ) { it.text.contains("SunsetThemePreview") }
     }
   }
 })
+
