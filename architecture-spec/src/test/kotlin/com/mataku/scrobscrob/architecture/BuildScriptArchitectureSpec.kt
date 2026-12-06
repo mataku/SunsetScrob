@@ -14,12 +14,15 @@ class BuildScriptArchitectureSpec : DescribeSpec({
 
     it("the root build.gradle.kts holds no configuration blocks") {
       val rootBuildScript = File(projectRoot, "build.gradle.kts").readText()
-      val forbidden = listOf("subprojects", "allprojects")
-      val found = forbidden.filter { rootBuildScript.contains(Regex("(^|\\s)$it\\s*\\{")) }
+      val topLevelBlocks = Regex("""^(\w[\w.]*)\s*(\(|\{)""", RegexOption.MULTILINE)
+        .findAll(rootBuildScript)
+        .map { it.groupValues[1] }
+        .toList()
+      val found = topLevelBlocks.filterNot { it == "plugins" }
 
       withClue(
         "The root build.gradle.kts is declaration-only. Gradle configuration belongs in a convention " +
-          "plugin under build-logic/ — see `.claude/rules/architecture.md` \"Convention Plugins\" and " +
+          "plugin under build-logic/ (cross-cutting tools in ext/<Tool>Configuration.kt applied by a convention plugin); see " +
           "ext/AndroidLintConfiguration.kt / ext/DetektConfiguration.kt for the pattern. Found: $found",
       ) { found shouldBe emptyList() }
     }

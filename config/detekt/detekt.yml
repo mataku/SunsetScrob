@@ -1,7 +1,7 @@
 # detekt's bundled rule sets. DetektConfiguration.kt leaves disableDefaultRuleSets at false, so
 # every bundled rule set is listed here with an explicit active flag, and inside the two that are
 # on every rule is listed too: buildUponDefaultConfig would otherwise run anything left unlisted
-# at detekt's shipped default. A rule is on only when it encodes a AGENTS.md DON'T that a reviewer
+# at detekt's shipped default. A rule is on only when it encodes a project convention that a reviewer
 # could otherwise catch only by knowing the convention; detekt runs without type resolution, so a
 # rule that needs it cannot be turned on here.
 comments:
@@ -12,10 +12,10 @@ coroutines:
   active: true
   CoroutineLaunchedInTestWithoutRunTest:
     active: false
-  # AGENTS.md DON'T: never use GlobalScope (ViewModels launch through viewModelScope).
+  # Never use GlobalScope (ViewModels launch through viewModelScope).
   GlobalCoroutineUsage:
     active: true
-  # Repositories hard-code Dispatchers.IO in flowOn by convention (repository.md).
+  # Repositories hard-code Dispatchers.IO in flowOn.
   InjectDispatcher:
     active: false
   RedundantSuspendModifier:
@@ -50,7 +50,7 @@ exceptions:
     active: false
   ReturnFromFinally:
     active: false
-  # AGENTS.md DON'T: a repository must not catch an error to return a fallback value; the Flow
+  # A repository must not catch an error to return a fallback value; the Flow
   # fails and the ViewModel's .catch { } maps it to UiEvent.Error. These two rules catch the
   # try/catch shape of that mistake in any module: a catch that ignores the exception, and a
   # catch of Exception / Throwable that hides which failure was expected.
@@ -88,7 +88,7 @@ Compose:
     active: true
   CompositionLocalAllowlist:
     active: true
-    # These are deliberate, documented CompositionLocals (DESIGN.md): LocalAppTheme /
+    # These are deliberate CompositionLocals: LocalAppTheme /
     # LocalSnackbarHostState are the project's Material3-bridging theme API, and
     # LocalSunsetSharedTransitionScope / LocalSunsetNavigator are internal plumbing for the
     # ui_common navigation wrapper. Only :ui_common defines new CompositionLocals; the rule
@@ -146,7 +146,7 @@ Compose:
     active: true
   ParameterNaming:
     active: true
-    # onBackPressed is the documented convention in coding-conventions.md (used repo-wide,
+    # onBackPressed is the convention (used repo-wide,
     # ~80 occurrences across ~26 files, mirroring Activity.onBackPressed). onPageFinished
     # mirrors the platform WebViewClient.onPageFinished callback it wraps, and onTabSelected
     # mirrors the common Android OnTabSelectedListener naming. All three predate this rule;
@@ -178,7 +178,7 @@ Compose:
   ViewModelForwarding:
     active: true
     # These are the exact @Composable ViewModel-factory lambda types that :feature:home (the
-    # sole navigation hub per architecture.md) forwards into ScrobbleScreen/TopArtistsScreen/
+    # sole navigation hub) forwards into ScrobbleScreen/TopArtistsScreen/
     # TopAlbumsScreen to hoist ViewModel creation. They are providers, not ViewModel instances,
     # which is the deliberate architecture for feature-to-feature navigation. Listed literally
     # (not as a wildcard) so a forwarding lambda of a different type, in any other module,
@@ -342,7 +342,7 @@ ktlint:
     active: false
   PackageName:
     active: false
-    # This repo's documented package convention (architecture.md) uses the literal module name
+    # This repo's package convention uses the literal module name
     # as the trailing package segment, e.g. com.mataku.scrobscrob.ui_common and
     # com.mataku.scrobscrob.test_helper.*. Not part of the minimal ktlint core adopted here either
     # way, since it is not derivable from .editorconfig.

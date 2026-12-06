@@ -18,7 +18,7 @@ class TestPresenceArchitectureSpec : DescribeSpec({
     .map { it.name }
     .toSet()
 
-  describe("Test presence (testing.md)") {
+  describe("Test presence") {
 
     it("every `*ViewModel` has a `*ViewModelSpec`") {
       val missing = production.classes()
@@ -28,7 +28,7 @@ class TestPresenceArchitectureSpec : DescribeSpec({
         .filterNot { "${it}Spec" in testFileNames }
 
       withClue(
-        "Each ViewModel needs a Kotest spec named `<ViewModel>Spec.kt` (testing.md). Missing specs for:\n" +
+        "Each ViewModel needs a Kotest spec named `<ViewModel>Spec.kt`. Missing specs for:\n" +
           missing.joinToString("\n"),
       ) { missing.shouldBeEmpty() }
     }
@@ -42,7 +42,7 @@ class TestPresenceArchitectureSpec : DescribeSpec({
 
       withClue(
         "Each Endpoint needs a `<Endpoint>Spec.kt` that checks its URL, method and JSON decoding " +
-          "through MockEngine (testing.md). Missing specs for:\n" + missing.joinToString("\n"),
+          "through MockEngine. Missing specs for:\n" + missing.joinToString("\n"),
       ) { missing.shouldBeEmpty() }
     }
 
@@ -57,7 +57,7 @@ class TestPresenceArchitectureSpec : DescribeSpec({
 
       withClue(
         "Each `*Screen.kt` under a `screen` package needs a Roborazzi test named `<Screen>Test.kt` " +
-          "(testing.md, create-vrt skill). Missing screenshot tests for:\n" + missing.joinToString("\n"),
+          "(a JUnit 5 class tagged @Tag(\"VRT\") calling captureScreenshot on the screen's Content). Missing screenshot tests for:\n" + missing.joinToString("\n"),
       ) { missing.shouldBeEmpty() }
     }
   }

@@ -16,6 +16,7 @@ data class AlbumInfo(
   val wiki: Wiki? = null
 )
 
+@Immutable
 data class AlbumInfoTrack(
   val duration: String?,
   val url: String,

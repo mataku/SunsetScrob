@@ -15,8 +15,7 @@ class RepositoryTestArchitectureSpec : DescribeSpec({
 
       withClue(
         "Repository specs must mock LastFmService rather than wire up Ktor. Move MockEngine " +
-          "wiring into a `:data:api` Endpoint spec. See " +
-          "docs/specs/2026-04-30-repository-spec-mockengine-extraction-design.md. " +
+          "wiring into a `:data:api` Endpoint spec. " +
           "Offending files:\n" +
           violations.joinToString("\n") { it.path },
       ) {

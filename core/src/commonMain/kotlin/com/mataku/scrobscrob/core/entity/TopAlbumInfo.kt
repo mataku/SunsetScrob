@@ -12,6 +12,7 @@ data class TopAlbumInfo(
   val url: String
 )
 
+@Immutable
 data class TrackAlbumInfo(
   val artist: String,
   val title: String,
