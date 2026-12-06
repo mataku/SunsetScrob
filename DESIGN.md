@@ -1,6 +1,6 @@
 # DESIGN.md
 
-Read this before building or changing UI: layout, theming, `:ui_common` components, navigation wrappers, tablet layout, or the login flow.
+Read this before adding or changing a screen or composable, in a feature module or in `:ui_common`.
 It holds the intent and the judgment calls; the mechanical rules (Material 3 / Navigation 3 / adaptive imports, raw colors, `TextStyle(...)`, Coil, previews) are Konsist checks in `:architecture-spec` and fail with a message that says what to use instead.
 Tokens live in code: `ui_common/.../style/` (`Colors.kt`, `SunsetTheme.kt`, `SunsetTextStyle.kt`) and `core/.../entity/AppTheme.kt`.
 Where this doc and code disagree, code wins; fix the doc.
@@ -55,13 +55,3 @@ Phone-first; list-then-detail flows become two panes on wider windows.
 - Inside the scaffold pass `useSharedElement = false` to the list and `id = ""` to the `*PaneScreen`: shared elements animate across pane boundaries and break. The compact path keeps them.
 - Never pass `scaffoldDirective` to `rememberListDetailPaneScaffoldNavigator` to flip partitions on selection: its `navigateTo` is `suspend` while the directive flip is synchronous, which flashes a single-pane detail on real tablets even though VRTs look right. For a multi-level detail back stack, add a new wrapper shape in `:ui_common` rather than mixing both approaches.
 - Verify with `ScreenshotDevice.PixelTablet` VRTs (`*_screen_tablet.png`, `*_pane_screen_tablet.png`) and the `@LargeScreenSmoke` tests on the tablet GMD.
-
-## Authentication (Last.fm web auth)
-
-The app never sees the password: `LoginScreen` opens Last.fm's web auth in a Partial Custom Tab and receives a token on an App Link callback. See `docs/auth-gate.md` for why `LoginScreen` never navigates to Home.
-
-- The callback URL (`sunsetscrob.mataku.com/auth/lastfm`) is a contract with the Cloudflare Worker in the `sunsetscrob.mataku.com` repository, which serves `assetlinks.json` for `com.mataku.scrobscrob` and `.dev`. The `cb` URL and the manifest intent-filter `data` change together with that repository.
-- Launch the tab for a result, not with `launchUrl`: Chrome honours the fixed partial height only when it can identify the caller, and a plain `startActivity` silently falls back to full screen. Auth Tab (`AuthTabIntent`) was dropped because it has no partial-height API.
-- `LoginScreen` draws its own 32% scrim while the sheet is open, because Chrome does not dim the app behind a fixed-height partial tab. Any launcher result clears it; dismissing without authorizing only removes the scrim.
-- The token is consumed exactly once: `WebAuthCallbackChannel` is a conflated, consume-once channel, and `MainActivity` reads the launch intent only when `savedInstanceState == null`.
-- `LastFmWebAuthLauncher` is the test seam; the smoke graph swaps it for a fake so instrumentation never opens a browser.

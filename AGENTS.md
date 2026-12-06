@@ -16,9 +16,8 @@ Builds need `API_KEY` and `SHARED_SECRET` in `local.properties`; they reach code
 
 | When | Read |
 |---|---|
-| Building or changing UI, theming, `:ui_common` components, navigation wrappers, tablet layout, login | `DESIGN.md` (read it explicitly; it is not loaded automatically) |
-| Auth gate behaviour | `docs/auth-gate.md` |
-| ViewModels, repositories / DI, tests, build logic, smoke tests | `.claude/rules/*.md`, loaded automatically when you open matching files |
+| Any UI change: adding or changing a screen or composable in any module | `DESIGN.md`, before writing |
+| Login or the authentication flow | `docs/auth-gate.md` |
 
 ## Judgment calls no check catches
 

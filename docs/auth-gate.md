@@ -4,7 +4,7 @@ How the app switches between the login flow and the authenticated flow, and why 
 
 ## Summary
 
-`LoginViewModel.authorize(token)` — called from the App Link callback (or the launcher result in the smoke tests) — persists the session key and username via `SessionRepository.authorize(token)` (a side effect on the underlying DataStore). The browser round-trip itself is described in `DESIGN.md` under Authentication. The screen transition happens because `SunsetMainScreen` observes `MainViewModel.uiState.username` as a Flow and flips its `if (isAuthenticated)` branch in response.
+`LoginViewModel.authorize(token)` — called from the App Link callback (or the launcher result in the smoke tests) — persists the session key and username via `SessionRepository.authorize(token)` (a side effect on the underlying DataStore). The browser round-trip is described under "Web auth flow" below. The screen transition happens because `SunsetMainScreen` observes `MainViewModel.uiState.username` as a Flow and flips its `if (isAuthenticated)` branch in response.
 
 ```kotlin
 // app/.../SunsetMainScreen.kt
@@ -14,6 +14,16 @@ if (isAuthenticated) {
   SunsetNavHost { authGraph(); commonGraph(); ... }  // BackStack B
 }
 ```
+
+## Web auth flow (Last.fm)
+
+The app never sees the password: `LoginScreen` opens Last.fm's web auth in a Partial Custom Tab and receives a token on an App Link callback.
+
+- The callback URL (`sunsetscrob.mataku.com/auth/lastfm`) is a contract with the Cloudflare Worker in the `sunsetscrob.mataku.com` repository, which serves `assetlinks.json` for `com.mataku.scrobscrob` and `.dev`. The `cb` URL and the manifest intent-filter `data` change together with that repository.
+- Launch the tab for a result, not with `launchUrl`: Chrome honours the fixed partial height only when it can identify the caller, and a plain `startActivity` silently falls back to full screen. Auth Tab (`AuthTabIntent`) was dropped because it has no partial-height API.
+- `LoginScreen` draws its own 32% scrim while the sheet is open, because Chrome does not dim the app behind a fixed-height partial tab. Any launcher result clears it; dismissing without authorizing only removes the scrim.
+- The token is consumed exactly once: `WebAuthCallbackChannel` is a conflated, consume-once channel, and `MainActivity` reads the launch intent only when `savedInstanceState == null`.
+- `LastFmWebAuthLauncher` is the test seam; the smoke graph swaps it for a fake so instrumentation never opens a browser.
 
 ## Why `LoginScreen` cannot navigate directly
 
