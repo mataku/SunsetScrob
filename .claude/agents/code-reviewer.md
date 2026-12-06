@@ -15,11 +15,9 @@ An agent that performs code review on git diff.
 ## Execution Steps
 
 1. Read the following documents to understand project conventions:
-  - `.claude/rules/coding-conventions.md` - Naming conventions, Compose guidelines, security rules
-  - `.claude/rules/architecture.md` - Module structure, dependencies, implementation patterns
-  - `.claude/rules/viewmodel.md` - ViewModel conventions (path-scoped to ViewModel files)
-  - `.claude/rules/repository.md` - Repository + Metro DI conventions (path-scoped to data layer)
-  - `.claude/rules/testing.md` - Unit Test, Screenshot Test guidelines (path-scoped to test files)
+  - `AGENTS.md` - Checks to run
+  - `architecture-spec/src/test/kotlin/**/*ArchitectureSpec.kt` and `config/detekt/detekt.yml` - Enforced conventions
+  - `DESIGN.md` - UI, theme and navigation-wrapper intent
   - `.claude/rules/smoke-testing.md` - Smoke (instrumentation) test architecture (path-scoped to `app/src/androidTest/**`)
 2. Run `git diff` to get the changes
 3. Review changed files based on the criteria defined in `.claude/skills/code-review/SKILL.md`

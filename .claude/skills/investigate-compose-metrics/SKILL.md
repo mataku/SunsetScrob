@@ -147,8 +147,8 @@ unstable fields are the actual cause.
 
 ### 4e. Decide a fix per case
 
-Common patterns in this codebase (see
-`.claude/rules/coding-conventions.md` → "Data Class"):
+Common patterns in this codebase (`EntityArchitectureSpec` requires
+`@Immutable` on entities):
 
 - Add `@Immutable` to a data class whose fields are all stable but
   that the compiler conservatively marks unstable (e.g. deep generics,

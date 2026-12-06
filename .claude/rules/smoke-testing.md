@@ -7,7 +7,7 @@ paths:
 # Smoke Testing
 
 Smoke-level instrumentation tests that drive the R8-minified `smoke` build of the app against a mocked Last.fm API.
-The goal is "does the app still launch, log in, and render core screens" — anything finer-grained belongs in unit tests or Roborazzi screenshot tests (see [`testing.md`](testing.md)).
+The goal is "does the app still launch, log in, and render core screens" — anything finer-grained belongs in unit tests or Roborazzi screenshot tests.
 
 The tests live in `app/src/androidTest/`; the mocked graph and fixtures they run against live in the `smoke` build type's source set, `app/src/smoke/`.
 Runs on CI via `.github/workflows/smoke_test.yml`: on pull requests that touch build configuration, dependencies, `:app`, any `androidMain` source set or the smoke harness itself (see the path filters of the `changes` job in the workflow), on every push to `develop`, and on demand via `workflow_dispatch`.

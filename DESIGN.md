@@ -1,7 +1,7 @@
 # DESIGN.md
 
 Design system reference for SunsetScrob.
-Companion to [`AGENTS.md`](AGENTS.md) (architecture) and [`.claude/rules/coding-conventions.md`](.claude/rules/coding-conventions.md) (naming / Compose style).
+Companion to [`AGENTS.md`](AGENTS.md); enforced rules live in `:architecture-spec`.
 This file documents the **visual identity, theme intent, and UI component conventions** so that contributors (human or AI) can add screens that look consistent with the rest of the app.
 
 The runtime source of truth for tokens lives in code, not here:
@@ -275,7 +275,7 @@ Inside a `*Navigation.kt` block, navigation actions are members of `SunsetDestin
 Don't reach for a `NavController` or any other Nav 3 type.
 
 ViewModel acquisition inside `*Navigation.kt` files goes through `viewModelFor<FooViewModel>(key)` — direct `metroViewModel(...)` calls from those files are blocked by `NavigationArchitectureSpec` so that the NavKey flows into Metro's `CreationExtras`.
-See `.claude/rules/viewmodel.md` for the assisted-injection pattern on the VM side, and `.claude/rules/coding-conventions.md` "Navigation" for the full call-site walkthrough.
+See `AlbumViewModel` for the assisted-injection pattern on the VM side, and `AlbumNavigation.kt` for a full call site.
 
 ### Adding a new wrapper
 

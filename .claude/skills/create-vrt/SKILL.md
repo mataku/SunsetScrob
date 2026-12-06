@@ -28,7 +28,7 @@ Every Roborazzi test in sunsetscrob is a plain JUnit 5 class that renders on the
 | `@Tag("VRT")` on the class (`org.junit.jupiter.api.Tag`) | Tag the `-PonlyScreenshotTest=true` / `-PexcludeScreenshotTest=true` filters select on | **Silent miscategorization** — the test runs in the unit-test bucket and never in `verifyRoborazziJvm` |
 | `captureScreenshot(...)` from `:test_helper:integration` (`jvmMain`) | Sets up the theme, disables ripples, picks the device size and writes the PNG | Rendering is wrong or the golden lands in the wrong place |
 
-The `@Tag("VRT")` one is the foot-gun. It compiles fine without it; CI classification just quietly breaks. `ScreenshotTestArchitectureSpec` in `:architecture-spec` fails eventually, but the skill prevents that round-trip. The conventions are documented in `.claude/rules/testing.md` under "Screenshot Test (VRT)".
+The `@Tag("VRT")` one is the foot-gun. It compiles fine without it; CI classification just quietly breaks. `ScreenshotTestArchitectureSpec` in `:architecture-spec` fails eventually, but the skill prevents that round-trip.
 
 ## Workflow
 

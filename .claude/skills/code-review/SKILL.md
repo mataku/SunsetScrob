@@ -21,7 +21,7 @@ Shared review criteria and output format for code review agents.
 
 ## Review Criteria
 
-### Coding Conventions (.claude/rules/coding-conventions.md)
+### Coding Conventions
 
 - **Naming**: Check if ViewModel, Composable, and variable names follow conventions
 - **Package Structure**: Verify feature module directory structure
@@ -30,7 +30,7 @@ Shared review criteria and output format for code review agents.
 - **Navigation**: Type-safe `SunsetNavKey`, callback hoisting (Screens never own a navigator), `viewModelFor(key)` usage in destinations
 - **Security**: No hardcoded API keys, access tokens, or secrets
 
-### Architecture (.claude/rules/architecture.md)
+### Architecture
 
 - **Module Dependencies**: feature depends only on `data/repository`, not directly on `data/api` or
   `data/db`

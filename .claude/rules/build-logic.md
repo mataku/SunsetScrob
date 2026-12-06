@@ -8,7 +8,7 @@ paths:
 
 # Build Logic and Code Quality Tooling
 
-The core rule (configuration lives in convention plugins under `build-logic/`, the root `build.gradle.kts` is declaration-only) is in `architecture.md` under "Convention Plugins". This file holds the detail needed only when editing build scripts, convention plugins or the detekt config.
+The core rule (configuration lives in convention plugins under `build-logic/`, the root `build.gradle.kts` is declaration-only) is enforced by `BuildScriptArchitectureSpec`. This file holds the detail needed only when editing build scripts, convention plugins or the detekt config.
 
 ## Root build script sensor
 
