@@ -4,7 +4,7 @@ How the app switches between the login flow and the authenticated flow, and why 
 
 ## Summary
 
-`LoginViewModel.authorize(token)` — called from the App Link callback (or the launcher result in the smoke tests) — persists the session key and username via `SessionRepository.authorize(token)` (a side effect on the underlying DataStore). The browser round-trip itself is described in `DESIGN.md` under Authentication. The screen transition happens because `SunsetMainScreen` observes `MainViewModel.state.username` as a Flow and flips its `if (isAuthenticated)` branch in response.
+`LoginViewModel.authorize(token)` — called from the App Link callback (or the launcher result in the smoke tests) — persists the session key and username via `SessionRepository.authorize(token)` (a side effect on the underlying DataStore). The browser round-trip itself is described in `DESIGN.md` under Authentication. The screen transition happens because `SunsetMainScreen` observes `MainViewModel.uiState.username` as a Flow and flips its `if (isAuthenticated)` branch in response.
 
 ```kotlin
 // app/.../SunsetMainScreen.kt
@@ -29,7 +29,7 @@ There is no in-stack way for `LoginScreen` to complete the transition. The signa
 **(a) Reactive Flow (chosen)**
 
 1. `LoginViewModel` writes to `UsernameDataStore` on success.
-2. `MainViewModel.state` collects `UsernameRepository.usernameFlow()` and re-emits.
+2. `MainViewModel.uiState` collects `UsernameRepository.usernameFlow()` and re-emits.
 3. `SunsetMainScreen`'s `if (isAuthenticated)` flips.
 
 Pros:
@@ -62,7 +62,7 @@ fun asyncUsername(): Flow<String?> = flow {
 }
 ```
 
-Reading the initial value with `.first()` worked, but updates from `UsernameDataStore.setUsername(...)` never reached `MainViewModel.state`, so `state.username` stayed stuck on its initial value. The Nav 2 code did not surface this bug because `LoginScreen` called `navigateToHomeFromAuth` explicitly.
+Reading the initial value with `.first()` worked, but updates from `UsernameDataStore.setUsername(...)` never reached `MainViewModel.uiState`, so `uiState.username` stayed stuck on its initial value. The Nav 2 code did not surface this bug because `LoginScreen` called `navigateToHomeFromAuth` explicitly.
 
 Fix:
 

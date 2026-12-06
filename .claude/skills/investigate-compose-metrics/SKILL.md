@@ -131,7 +131,7 @@ awk -F, 'NR>1 && $3=="1" && $4=="0" {print $1"."$2}' \
 ### 4c. Inspect parameter types in source
 
 For each suspect Composable, read its declaration in the source tree
-(usually under `feature/<mod>/src/main/kotlin/.../ui/`) and note every
+(usually under `feature/<mod>/src/commonMain/kotlin/.../ui/`) and note every
 non-primitive parameter type, plus the receiver if any.
 
 ### 4d. Check why each parameter type is unstable
@@ -147,8 +147,8 @@ unstable fields are the actual cause.
 
 ### 4e. Decide a fix per case
 
-Common patterns in this codebase (see
-`.claude/rules/coding-conventions.md` → "Data Class"):
+Common patterns in this codebase (`EntityArchitectureSpec` and
+`ViewModelArchitectureSpec` already require `@Immutable` entities and UiState):
 
 - Add `@Immutable` to a data class whose fields are all stable but
   that the compiler conservatively marks unstable (e.g. deep generics,

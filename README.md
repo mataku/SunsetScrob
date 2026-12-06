@@ -68,7 +68,7 @@ Conventions are encoded as executable specs and enforced at the CI boundary, so 
 ### Architecture spec
 
 `:architecture-spec` is a Konsist sensor module.
-Each rule under `.claude/rules/` is paired with a `*ArchitectureSpec.kt` test, so violations of module-graph and layering rules fail the build.
+Conventions that can be checked mechanically are written as `*ArchitectureSpec.kt` tests rather than prose, so violations of module-graph and layering rules fail the build.
 Every library module is Kotlin Multiplatform and therefore has no Android Lint task, which makes Konsist the primary mechanical gate for them.
 Examples:
 
@@ -76,7 +76,7 @@ Examples:
 - Feature-to-feature dependencies are forbidden, except `:feature:home` which acts as the navigation hub
 - Repositories must return `Flow`
 - Material 3 and `androidx.navigation3.*` may only be imported inside `:ui_common`
-- Every rule doc under `.claude/rules/` is paired with a Spec — guide and sensor stay in sync by construction
+- ViewModels outside `:app` stay public, UiState lists are `ImmutableList`, entities are `@Immutable`
 
 ### Android Lint
 

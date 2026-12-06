@@ -1,104 +1,33 @@
 # AGENTS.md
 
-Guidance for AI coding agents (Claude Code and similar) working in this repository.
-This document is the **inferential feedforward** part of the project's harness; most rules below have a matching Konsist sensor under `:architecture-spec` that will fail CI if violated.
-When in doubt, follow the existing code in the module you are editing.
+SunsetScrob is a Last.fm client: Kotlin Multiplatform (android + jvm; `:app` is the only Android-only module), Compose Multiplatform, MVVM + Repository, Metro DI, Kotest.
+Follow the existing code in the module you are editing. Conventions that can be checked mechanically are checked; read a failing check's message rather than looking for prose.
 
----
+## Setup and checks
 
-## Documentation
+Builds need `API_KEY` and `SHARED_SECRET` in `local.properties`; they reach code through the generated `LastFmApiCredentials`, never hard-coded.
 
-Detailed conventions are split into `.claude/rules/`.
-Some are loaded every session (no `paths:` frontmatter); others load only when Claude reads matching files (`paths:`-scoped).
+- `./gradlew :architecture-spec:test` — Konsist: module graph, packages, ViewModel / Repository / DI / navigation / entity / test shape, design-system boundaries
+- `./gradlew detekt` — detekt + compose-rules + ktlint (`--auto-correct` fixes formatting)
+- `./gradlew jvmTest -PexcludeScreenshotTest=true` — unit tests (narrow with `:module:jvmTest`)
+- `./gradlew verifyRoborazziJvm -PonlyScreenshotTest=true` — screenshot tests; plain `jvmTest` does not compare goldens
 
-| File                                  | Scope                                                              | Loaded                                                           |
-|---------------------------------------|--------------------------------------------------------------------|------------------------------------------------------------------|
-| `.claude/rules/architecture.md`       | Module deps, package structure, convention plugins, error handling | every session                                                    |
-| `.claude/rules/coding-conventions.md` | Naming, Compose conventions, navigation, security                  | every session                                                    |
-| `.claude/rules/viewmodel.md`          | ViewModel conventions                                              | when reading `*ViewModel.kt` or `**/viewmodel/**`                |
-| `.claude/rules/repository.md`         | Repository conventions, Metro DI                                   | when reading `*Repository*.kt`, `**/repository/**`, `**/data/**` |
-| `.claude/rules/build-logic.md`        | Root build script sensor, detekt config, Android Lint / CI         | when reading `build-logic/**`, `config/detekt/**`, `**/build.gradle.kts`, `gradle.properties` |
-| `.claude/rules/testing.md`            | Unit + Screenshot test conventions                                 | when reading `*Spec.kt` / `*Test.kt`                             |
-| `.claude/rules/smoke-testing.md`      | Smoke (instrumentation) test architecture                          | when reading `app/src/androidTest/**` or `app/src/smoke/**`      |
-| `DESIGN.md`                           | UI/Theme intent + `:ui_common` wrapping (Material 3, Navigation 3, adaptive) | explicit Read only                                     |
+## Where the rest lives
 
-## Project Overview
+| When | Read |
+|---|---|
+| Building or changing UI, theming, `:ui_common` components, navigation wrappers, tablet layout, login | `DESIGN.md` (read it explicitly; it is not loaded automatically) |
+| Auth gate behaviour | `docs/auth-gate.md` |
+| ViewModels, repositories / DI, tests, build logic, smoke tests | `.claude/rules/*.md`, loaded automatically when you open matching files |
 
-SunsetScrob is a Last.fm client Android application.
-Modular Kotlin app using Compose Multiplatform, MVVM + Repository pattern, Metro DI, and feature-based modules.
+## Judgment calls no check catches
 
-## Setup
+- Errors: repositories return `Flow` and never recover; the ViewModel maps failures with `.catch { }` into its state. No `try`/`catch` scattered through ViewModels or composables.
+- Screens: a stateful `FooScreen` collects `uiState` with `collectAsStateWithLifecycle()` and owns navigation callbacks; a private `FooContent` takes data only and is what previews and screenshot tests render. One-shot events are handled in the Screen with `LaunchedEffect(uiState.events)` and removed with `viewModel.popEvent(event)`.
+- Prefer injecting a platform object or a small interface bound in `androidMain` / `:app` over `expect`/`actual`; use `expect`/`actual` only where the platform API itself differs.
+- `:app` classes that differ per build type (today `AppInfoProviderImpl`) are declared once in each of `src/{debug,release,benchmark,smoke}` and not in `main`; change all four.
+- Gradle configuration goes in a convention plugin under `build-logic/` (per module type, or `ext/<Tool>Configuration.kt` for cross-cutting tools); a module's `build.gradle.kts` holds only what is specific to it. `feature/home/build.gradle.kts` is the template for a new feature module.
 
-Before building, create `local.properties` with Last.fm API credentials (with or without surrounding quotes):
+## Adding a convention
 
-```
-API_KEY=YOUR_LAST_FM_API_KEY
-SHARED_SECRET=YOUR_LAST_FM_SHARED_SECRET
-```
-
-## Common Commands
-
-- `./gradlew installDebug` — install debug build on a device
-- `./gradlew assembleDebug` — build debug APK
-- `./gradlew bundleRelease` — build release AAB
-- `./gradlew :architecture-spec:test` — run architecture (Konsist) tests
-- `./gradlew jvmTest -PexcludeScreenshotTest=true` — run unit tests
-- `./gradlew verifyRoborazziJvm -PonlyScreenshotTest=true` — run Roborazzi screenshot tests (rendered on the JVM through Compose Desktop)
-- `./gradlew recordRoborazziJvm -PonlyScreenshotTest=true` — generate golden images
-- `make generate_compose_reports` — generate Compose compiler reports
-- `./gradlew detekt` — run detekt (bundled rules + compose-rules + ktlint formatting) across all modules
-- `./gradlew detekt --auto-correct` — apply detekt's auto-fixable formatting corrections
-
----
-
-## DO / DON'T Summary
-
-These reminders are kept here because their detail rule is path-scoped (`viewmodel.md`, `repository.md`, `testing.md`) and won't load until Claude reads a matching file.
-Layer / package / Compose / navigation rules already live in always-loaded `architecture.md` and `coding-conventions.md`.
-
-**DO**
-
-- Wire new dependencies through Metro: bind an interface to its implementation with `@ContributesBinding(AppScope::class)` on the `Impl` class, and put construction that needs logic or third-party types in a companion-object `@Provides` on a `@BindingContainer` + `@ContributesTo(AppScope::class)` interface in `di/FooModule.kt`.
-- Write a `*Spec.kt` Kotest test next to the class under test. Konsist fails a `*ViewModel` or `*Endpoint` without its spec and a feature `*Screen` without its `*ScreenTest` (`TestPresenceArchitectureSpec`).
-
-**DON'T**
-
-- Use `GlobalScope` or a custom `CoroutineScope` inside a ViewModel. `GlobalScope` is caught by detekt (`GlobalCoroutineUsage`).
-- Emit one-shot events via a separate `SharedFlow`. Use the in-state `events: List<UiEvent>` + `popEvent` pattern the rest of the codebase uses.
-- Catch errors inside a repository to return a fallback value. Let the Flow fail; the VM handles it. detekt flags the try/catch shape of this (`SwallowedException`, `TooGenericExceptionCaught`).
-
----
-
-## Tech Stack (for reference)
-
-- UI: Compose Multiplatform (android + jvm targets) + Material 3
-- Networking: Ktor client
-- DB: SQLDelight + DataStore Preferences
-- Async: Kotlin Coroutines + Flow
-- DI: Metro (Kotlin compiler plugin)
-- Image loading: Coil 3
-- Build: Gradle Kotlin DSL, version catalog (`gradle/libs.versions.toml`), custom convention plugins in `build-logic/convention/`. Every library module is KMP and applies `sunsetscrob.library` and `sunsetscrob.lint`, plus `compose` / `metro` / `test.screenshot` as needed (`:core` takes `library` + `compose`, `:data:*` take `library` + `metro`, feature modules take all four). `sunsetscrob.android.application` / `android.compose` / `android.metro` / `android.lint` are for `:app` only.
-- Tests: Kotest (JUnit5 platform), MockK, Turbine, Roborazzi.
-- Code quality: detekt (bundled rules + compose-rules + ktlint formatting, all modules), Kotlin compiler warnings as errors (every module), Android Lint (`:app` only), Konsist architecture tests (`.github/workflows/arch_test.yml`), Licensee. CI behaviour and detekt config details are in `.claude/rules/build-logic.md`. New conventions must be written as Konsist specs (declaration-level) or detekt rules (expression-level).
-
----
-
-## Architecture Tests (`:architecture-spec`)
-
-Architecture rules are mechanically enforced by [Konsist](https://docs.konsist.lemonappdev.com/) in the `:architecture-spec` module.
-Each rule under `.claude/rules/` maps to a `*ArchitectureSpec.kt` under `architecture-spec/src/test/kotlin/com/mataku/scrobscrob/architecture/`.
-
-- Run locally: `./gradlew :architecture-spec:test`
-- Run in CI: `./gradlew :architecture-spec:test` via the GitHub Actions workflow `arch_test.yml`, independent of the main test job.
-- Konsist reads every module's sources at runtime, so `architecture-spec/build.gradle.kts` declares them as inputs of the `test` task. Without that, Gradle reports the task `UP-TO-DATE` / `FROM-CACHE` whenever only those sources change and the specs never run; keep the declaration when touching that build script.
-
-When you add a new convention to a `.claude/rules/` file, add a matching Spec.
-When you change a Spec, update the corresponding rule.
-Guide and sensor must stay paired.
-
-### When a convention deserves a Konsist spec or detekt rule
-
-Add a mechanical rule only for conventions whose violation would otherwise go unnoticed: the build passes, the tests pass and the app appears to work, but the code has drifted (a class in the wrong package, a ViewModel that silently drops out of the Metro graph, a VRT class missing its tag, a repository that swallows errors).
-Those are the problems a reviewer would only catch by knowing the convention, so the sensor has to know it instead.
-Do not add a rule for anything the compiler, the DI graph, a failing test or an existing check already reports; a second sensor for the same failure adds maintenance without adding signal.
-Pick the mechanism by what it can see: Konsist reads declarations (packages, imports, annotations, supertypes, property types) and is the right home for structural conventions; detekt reads expressions inside function bodies and is the only option for rules Konsist cannot express. The project has no custom Lint detectors any more, so new conventions have exactly two homes: Konsist and detekt.
+Add a check only when a violation would pass the build and tests yet drift from the convention. Declarations (packages, imports, annotations, types) go in a Konsist spec under `:architecture-spec`; expressions inside function bodies go in detekt (`config/detekt/detekt.yml`). Do not duplicate what the compiler, the Metro graph or an existing check already reports, and do not write the rule as prose instead.

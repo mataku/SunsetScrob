@@ -21,20 +21,16 @@ Shared review criteria and output format for code review agents.
 
 ## Review Criteria
 
-### Coding Conventions (.claude/rules/coding-conventions.md)
+### Project conventions
 
-- **Naming**: Check if ViewModel, Composable, and variable names follow conventions
-- **Package Structure**: Verify feature module directory structure
-- **Compose Patterns**: Screen/Content separation, Modifier usage, Preview implementation
-- **Data Class**: `@Immutable` annotation, `ImmutableList` usage
-- **Navigation**: Type-safe `SunsetNavKey`, callback hoisting (Screens never own a navigator), `viewModelFor(key)` usage in destinations
-- **Security**: No hardcoded API keys, access tokens, or secrets
+Mechanical conventions are covered by `./gradlew :architecture-spec:test detekt`; run them instead of re-checking by eye.
+Review what those checks cannot see, using `AGENTS.md`, `DESIGN.md` and the `.claude/rules/` file that matches each changed file:
 
-### Architecture (.claude/rules/architecture.md)
-
-- **Module Dependencies**: feature depends only on `data/repository`, not directly on `data/api` or
-  `data/db`
-- **Implementation Patterns**: ViewModel, Repository, Screen patterns
+- **Screens**: stateful Screen / data-only Content split, callback hoisting (Screens never own a navigator)
+- **Errors**: repositories never recover; ViewModels map failures at the Flow boundary
+- **UI**: reuse of existing bars and components, theme roles, tablet two-pane rules
+- **Tests**: explicit stubs, repository specs assert endpoint type, params and a mapped field
+- **Security**: no hardcoded API keys, access tokens or secrets
 
 ### General Code Quality
 
