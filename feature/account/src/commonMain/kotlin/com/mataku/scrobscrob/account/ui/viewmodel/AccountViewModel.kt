@@ -124,7 +124,7 @@ class AccountViewModel(
 
   fun completeUpdate() {
     viewModelScope.launch {
-      runCatching {
+      val _ = runCatching {
         inAppUpdateManager.completeUpdate()
       }
     }

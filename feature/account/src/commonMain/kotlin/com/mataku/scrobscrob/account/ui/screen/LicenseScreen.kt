@@ -65,7 +65,7 @@ internal fun LicenseScreen(
             licenseArtifact = it,
             onLicenseArtifactTap = { url ->
               if (url.isNotEmpty()) {
-                runCatching {
+                val _ = runCatching {
                   uriHandler.openUri(url)
                 }
               }

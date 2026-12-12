@@ -21,14 +21,13 @@ fun SunsetSwitch(
   onCheckedChange: (Boolean) -> Unit,
   modifier: Modifier = Modifier,
   enabled: Boolean = true,
-  colors: SwitchColors = SunsetSwitchDefaults.colors(),
 ) {
   Switch(
     checked = checked,
     onCheckedChange = onCheckedChange,
     modifier = modifier,
     enabled = enabled,
-    colors = colors,
+    colors = SunsetSwitchDefaults.colors(),
   )
 }
 
