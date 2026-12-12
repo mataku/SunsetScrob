@@ -38,7 +38,7 @@ actual fun SunsetWebView(
           ): Boolean {
             if (!openLinksExternally) return false
             val target = request?.url?.toString() ?: return false
-            runCatching { uriHandler.openUri(target) }
+            val _ = runCatching { uriHandler.openUri(target) }
             return true
           }
         }

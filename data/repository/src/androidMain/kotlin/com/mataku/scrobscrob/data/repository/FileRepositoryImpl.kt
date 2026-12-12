@@ -28,7 +28,7 @@ class FileRepositoryImpl(
 
   override fun deleteCacheImageDir(): Flow<Unit> = flow {
     val imageCacheDir = applicationContext.cacheDir.resolve("sunsetscrob_image")
-    runCatching {
+    val _ = runCatching {
       if (imageCacheDir.exists()) {
         imageCacheDir.deleteRecursively()
       }

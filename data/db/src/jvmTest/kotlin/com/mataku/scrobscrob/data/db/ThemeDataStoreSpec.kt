@@ -1,12 +1,17 @@
 package com.mataku.scrobscrob.data.db
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import app.cash.turbine.test
 import com.mataku.scrobscrob.data.db.entity.AppThemeEntity
 import io.kotest.core.spec.style.DescribeSpec
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import java.io.IOException
 
 class ThemeDataStoreSpec : DescribeSpec({
   describe("ThemeDataStore") {
@@ -48,6 +53,17 @@ class ThemeDataStoreSpec : DescribeSpec({
 
         ThemeDataStore(dataStore).theme().first() shouldBe AppThemeEntity.FOLLOW_SYSTEM
       }
+    }
+
+    it("falls back to FOLLOW_SYSTEM when the preferences cannot be read") {
+      val dataStore = object : DataStore<Preferences> {
+        override val data: Flow<Preferences> = flow { throw IOException("corrupted") }
+
+        override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences =
+          throw IOException("corrupted")
+      }
+
+      ThemeDataStore(dataStore).theme().first() shouldBe AppThemeEntity.FOLLOW_SYSTEM
     }
   }
 })

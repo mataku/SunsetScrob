@@ -56,7 +56,7 @@ class PlayInAppUpdateManager(
     return remember(launcher, coroutineScope) {
       {
         coroutineScope.launch {
-          runCatching {
+          val _ = runCatching {
             val info = appUpdateManager.requestAppUpdateInfo()
             appUpdateManager.startUpdateFlowForResult(
               info,

@@ -3,6 +3,7 @@ package com.mataku.scrobscrob.data.db
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import com.mataku.scrobscrob.data.db.entity.AppThemeEntity
 import dev.zacsweers.metro.AppScope
@@ -21,7 +22,7 @@ class ThemeDataStore(
   fun theme(): Flow<AppThemeEntity> =
     dataStore.data
       .catch {
-        AppThemeEntity.FOLLOW_SYSTEM
+        emit(emptyPreferences())
       }
       .map {
         AppThemeEntity.find(it[THEME_KEY])

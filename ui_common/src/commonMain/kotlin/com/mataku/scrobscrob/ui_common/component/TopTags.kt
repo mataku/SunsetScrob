@@ -30,7 +30,7 @@ fun TopTags(
     horizontalArrangement = Arrangement.spacedBy(8.dp),
   ) {
     Spacer(modifier = Modifier.width(8.dp))
-    tagList.map {
+    tagList.forEach {
       Tag(
         name = it.name,
         onTagClick = {
