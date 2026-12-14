@@ -6,7 +6,7 @@ plugins {
 }
 
 val localProperties = Properties().apply {
-  val file = rootProject.file("local.properties")
+  val file = isolated.rootProject.projectDirectory.file("local.properties").asFile
   if (file.exists()) file.inputStream().use { load(it) }
 }
 

@@ -101,7 +101,7 @@ jobs:
       - name: Build and run smoke tests on ${{ env.SMOKE_DEVICE }}
         run: |
           bash "$SMOKE_SCRIPT" \
-            --no-configuration-cache \
+            -Dorg.gradle.configuration-cache.read-only=true \
             -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
 
       - uses: ./.github/actions/save-avd-cache

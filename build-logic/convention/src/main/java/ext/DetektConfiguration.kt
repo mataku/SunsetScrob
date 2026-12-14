@@ -13,8 +13,8 @@ fun Project.detektConfiguration() {
 
   extensions.configure<DetektExtension> {
     source.setFrom(files("src"))
-    config.setFrom(rootProject.files("config/detekt/detekt.yml"))
-    basePath.set(rootProject.layout.projectDirectory)
+    config.setFrom(isolated.rootProject.projectDirectory.file("config/detekt/detekt.yml"))
+    basePath.set(isolated.rootProject.projectDirectory)
     buildUponDefaultConfig.set(true)
     disableDefaultRuleSets.set(false)
     parallel.set(true)

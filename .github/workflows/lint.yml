@@ -38,20 +38,20 @@ jobs:
 
       - name: Run detekt
         id: detekt
-        run: ./gradlew detekt --continue --no-configuration-cache
+        run: ./gradlew detekt --continue -Dorg.gradle.configuration-cache.read-only=true
 
       # :app is the only module whose unit tests need the Android debug variant. Lint compiles that
       # variant anyway, so running them here keeps the unit test job on the JVM targets alone.
       - name: Run app unit tests
         if: ${{ !cancelled() }}
-        run: ./gradlew :app:testDebugUnitTest --no-configuration-cache
+        run: ./gradlew :app:testDebugUnitTest -Dorg.gradle.configuration-cache.read-only=true
 
       # Android Lint is not a required check, so its failure is reported via the PR comment
       # without failing the job.
       - name: Run Android Lint
         id: android_lint
         continue-on-error: true
-        run: ./gradlew lintDebug --continue --no-configuration-cache
+        run: ./gradlew lintDebug --continue -Dorg.gradle.configuration-cache.read-only=true
 
       - uses: ./.github/actions/save-gradle-cache
         with:
