@@ -10,7 +10,17 @@ pluginManagement {
         includeGroupAndSubgroups("com.google")
       }
     }
-    mavenCentral()
+    mavenCentral {
+      content {
+        excludeGroupAndSubgroups("androidx")
+        excludeGroupAndSubgroups("com.android")
+        excludeGroupAndSubgroups("com.google.android.gms")
+        excludeGroupAndSubgroups("com.google.android.material")
+        excludeGroupAndSubgroups("com.google.android.play")
+        excludeGroupAndSubgroups("com.google.firebase")
+        excludeGroupAndSubgroups("com.google.gms")
+      }
+    }
     gradlePluginPortal()
   }
 }
