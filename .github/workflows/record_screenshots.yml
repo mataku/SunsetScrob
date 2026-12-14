@@ -28,7 +28,7 @@ jobs:
           use-build-cache: 'true'
           cache-key: screenshot
       - name: Record screenshots
-        run: ./gradlew recordRoborazziJvm --no-daemon --no-configuration-cache -PonlyScreenshotTest=true
+        run: ./gradlew recordRoborazziJvm --no-daemon -Dorg.gradle.configuration-cache.read-only=true -PonlyScreenshotTest=true
       - name: Commit and push
         env:
           BRANCH: ${{ github.ref_name }}

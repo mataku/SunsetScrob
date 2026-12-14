@@ -56,7 +56,7 @@ class KmpComposeConventionPlugin : Plugin<Project> {
 
       extensions.getByType<ComposeCompilerGradlePluginExtension>().apply {
         val composeReportEnabled =
-          rootProject.providers.gradleProperty("composeCompilerReports").orNull == "true"
+          providers.gradleProperty("composeCompilerReports").orNull == "true"
         if (composeReportEnabled) {
           reportsDestination.set(layout.buildDirectory.dir("compose_reports"))
           metricsDestination.set(layout.buildDirectory.dir("compose_metrics"))
