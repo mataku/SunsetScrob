@@ -1,6 +1,7 @@
 {
   extends: [
     'github>mataku/renovate-config:default.json5',
+    'github>mataku/renovate-config:gradle.json5',
   ],
   ignoreDeps: [
     'com.jakewharton.timber:timber',
