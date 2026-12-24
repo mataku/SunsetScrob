@@ -39,8 +39,6 @@ class ScrobbleViewModel(
   fun refresh() {
     if (uiState.value.isLoading || uiState.value.isRefreshing) return
 
-    page = 1
-
     viewModelScope.launch {
       uiState.update {
         it.copy(
@@ -48,7 +46,7 @@ class ScrobbleViewModel(
         )
       }
       scrobbleRepository.recentTracks(
-        page = page
+        page = 1
       ).catch { e ->
         uiState.update { state ->
           state.copy(
@@ -72,7 +70,7 @@ class ScrobbleViewModel(
       }.collect { result ->
         val tracks = result.tracks
         val totalPages = result.pagingAttr.totalPages.toIntOrNull() ?: 0
-        val hasNext = tracks.isNotEmpty() && page < totalPages
+        val hasNext = tracks.isNotEmpty() && 1 < totalPages
         val currentList = uiState.value.recentTracks
         if (currentList.isEmpty() || tracks.isEmpty()) {
           uiState.update { state ->
@@ -82,6 +80,7 @@ class ScrobbleViewModel(
               hasNext = hasNext
             )
           }
+          page = if (hasNext) 2 else 1
         } else {
           val currentFirst = currentList.first()
           val recentFirst = tracks.first()
@@ -93,9 +92,9 @@ class ScrobbleViewModel(
                 hasNext = hasNext
               )
             }
+            page = if (hasNext) 2 else 1
           }
         }
-        if (hasNext) page++
       }
     }
   }
