@@ -4,13 +4,14 @@ import com.lemonappdev.konsist.api.Konsist
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.DescribeSpec
 import io.kotest.matchers.collections.shouldBeEmpty
+import java.io.File
 
 private const val ROOT = "com.mataku.scrobscrob."
 // `:feature:discover` still keeps `DiscoverKey` under the older `chart` package.
 private val DISCOVER_SUBPACKAGES = listOf("chart", "discover")
-private val FEATURE_SUBPACKAGES = listOf(
-  "home", "album", "artist", "scrobble", "auth", "account", "chart", "discover",
-)
+private val FEATURE_SUBPACKAGES: List<String> =
+  File(System.getProperty("user.dir")).parentFile.resolve("feature")
+    .listFiles { file -> file.isDirectory }.orEmpty().map { it.name } + "chart"
 
 class ModuleDependencyArchitectureSpec : DescribeSpec({
 
@@ -18,7 +19,7 @@ class ModuleDependencyArchitectureSpec : DescribeSpec({
     .filterNot { it.path.contains("/architecture-spec/") }
     .filter { it.path.isProductionSourcePath() }
 
-  describe("Module dependency rules (AGENTS.md Rule 1)") {
+  describe("Module dependency rules (.claude/rules/architecture.md)") {
 
     it(":core must not depend on any other project module") {
       val violations = files
@@ -29,7 +30,7 @@ class ModuleDependencyArchitectureSpec : DescribeSpec({
           }
         }
       withClue(
-        ":core is the pure layer. Violates AGENTS.md Rule 1. Offending files:\n" +
+        ":core is the pure layer. See .claude/rules/architecture.md. Offending files:\n" +
           violations.joinToString("\n") { it.path },
       ) { violations.shouldBeEmpty() }
     }
@@ -45,7 +46,7 @@ class ModuleDependencyArchitectureSpec : DescribeSpec({
           }
         }
       withClue(
-        ":ui_common may depend on :core only. Violates AGENTS.md Rule 1. Offending files:\n" +
+        ":ui_common may depend on :core only. See .claude/rules/architecture.md. Offending files:\n" +
           violations.joinToString("\n") { it.path },
       ) { violations.shouldBeEmpty() }
     }
@@ -58,7 +59,7 @@ class ModuleDependencyArchitectureSpec : DescribeSpec({
         .filter { it.path.contains("/data/db/src/") }
         .filter { file -> file.imports.any { it.name.startsWith("${ROOT}data.api.") } }
       withClue(
-        ":data:api and :data:db are peers and must not cross-import. Violates AGENTS.md Rule 1. Offending files:\n" +
+        ":data:api and :data:db are peers and must not cross-import. See .claude/rules/architecture.md. Offending files:\n" +
           (apiViolations + dbViolations).joinToString("\n") { it.path },
       ) { (apiViolations + dbViolations).shouldBeEmpty() }
     }
@@ -72,7 +73,7 @@ class ModuleDependencyArchitectureSpec : DescribeSpec({
           file.imports.any { imp -> forbidden.any { imp.name.startsWith(it) } }
         }
       withClue(
-        ":data:repository sits below the UI layer. Violates AGENTS.md Rule 1. Offending files:\n" +
+        ":data:repository sits below the UI layer. See .claude/rules/architecture.md. Offending files:\n" +
           violations.joinToString("\n") { it.path },
       ) { violations.shouldBeEmpty() }
     }
@@ -82,7 +83,7 @@ class ModuleDependencyArchitectureSpec : DescribeSpec({
         .filter { it.path.contains("/feature/") && it.path.contains("/src/") }
         .filter { file -> file.imports.any { it.name.startsWith("${ROOT}data.api.") } }
       withClue(
-        "Features must go through :data:repository, not :data:api. Violates AGENTS.md Rule 1. Offending files:\n" +
+        "Features must go through :data:repository, not :data:api. See .claude/rules/architecture.md. Offending files:\n" +
           violations.joinToString("\n") { it.path },
       ) { violations.shouldBeEmpty() }
     }
@@ -92,7 +93,7 @@ class ModuleDependencyArchitectureSpec : DescribeSpec({
         .filter { it.path.contains("/feature/") && it.path.contains("/src/") }
         .filter { file -> file.imports.any { it.name.startsWith("${ROOT}data.db.") } }
       withClue(
-        "Features must go through :data:repository, not :data:db. Violates AGENTS.md Rule 1. Offending files:\n" +
+        "Features must go through :data:repository, not :data:db. See .claude/rules/architecture.md. Offending files:\n" +
           violations.joinToString("\n") { it.path },
       ) { violations.shouldBeEmpty() }
     }
@@ -115,7 +116,7 @@ class ModuleDependencyArchitectureSpec : DescribeSpec({
         }
       withClue(
         ":feature:home is the only feature that may depend on other features. " +
-          "Violates AGENTS.md Rule 1. Offending files:\n" +
+          "See .claude/rules/architecture.md. Offending files:\n" +
           violations.joinToString("\n") { (file, imps) ->
             "${file.path} -> ${imps.joinToString { it.name }}"
           },

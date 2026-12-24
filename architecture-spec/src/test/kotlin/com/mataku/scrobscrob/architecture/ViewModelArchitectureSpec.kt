@@ -3,20 +3,22 @@ package com.mataku.scrobscrob.architecture
 import com.lemonappdev.konsist.api.Konsist
 import com.lemonappdev.konsist.api.ext.list.withNameEndingWith
 import com.lemonappdev.konsist.api.verify.assertTrue
+import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.DescribeSpec
+import io.kotest.matchers.collections.shouldBeEmpty
 
 class ViewModelArchitectureSpec : DescribeSpec({
 
   val scope = Konsist.scopeFromProduction()
 
-  describe("ViewModel conventions (AGENTS.md Rule 3)") {
+  describe("ViewModel conventions (.claude/rules/viewmodel.md)") {
 
     it("classes ending with ViewModel are annotated with Metro ViewModel or AssistedInject conventions") {
       scope.classes()
         .withNameEndingWith("ViewModel")
         .filter { it.resideInPackage("com.mataku.scrobscrob..") }
         .assertTrue(
-          additionalMessage = "All ViewModels must either be annotated with @Inject + @ViewModelKey + @ContributesIntoMap(AppScope::class) (constructor-injected) or with @AssistedInject and expose an inner Factory : ViewModelAssistedFactory annotated with @AssistedFactory + @ViewModelAssistedFactoryKey + @ContributesIntoMap(AppScope::class). AGENTS.md Rule 3.",
+          additionalMessage = "All ViewModels must either be annotated with @Inject + @ViewModelKey + @ContributesIntoMap(AppScope::class) (constructor-injected) or with @AssistedInject and expose an inner Factory : ViewModelAssistedFactory annotated with @AssistedFactory + @ViewModelAssistedFactoryKey + @ContributesIntoMap(AppScope::class). See .claude/rules/viewmodel.md.",
         ) { vm ->
           val names = vm.annotations.map { it.name }
           val plain = "Inject" in names && "ViewModelKey" in names && "ContributesIntoMap" in names
@@ -30,7 +32,7 @@ class ViewModelArchitectureSpec : DescribeSpec({
         .withNameEndingWith("ViewModel")
         .filter { it.resideInPackage("com.mataku.scrobscrob..") }
         .assertTrue(
-          additionalMessage = "ViewModels must extend ViewModel or AndroidViewModel. AGENTS.md Rule 3.",
+          additionalMessage = "ViewModels must extend ViewModel or AndroidViewModel. See .claude/rules/viewmodel.md.",
         ) { vm ->
           vm.hasParent { parent ->
             parent.name == "ViewModel" || parent.name == "AndroidViewModel"
@@ -48,7 +50,7 @@ class ViewModelArchitectureSpec : DescribeSpec({
             "`@ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())`. Without " +
             "the `binding` argument Metro contributes them into a `Map<_, AndroidViewModel>` " +
             "multibinding that `MetroViewModelFactory` never reads, so the VM silently drops " +
-            "out of the graph and `metroViewModel<T>()` fails at runtime. AGENTS.md Rule 3.",
+            "out of the graph and `metroViewModel<T>()` fails at runtime. See .claude/rules/viewmodel.md.",
         ) { vm ->
           val annotation = vm.annotations.firstOrNull { it.name == "ContributesIntoMap" }
             ?: return@assertTrue false
@@ -67,7 +69,7 @@ class ViewModelArchitectureSpec : DescribeSpec({
             "`@ViewModelAssistedFactoryKey(<this>::class)`, and " +
             "`@ContributesIntoMap(AppScope::class)`. Missing any of the three causes the " +
             "Factory to drop out of the assisted-factory multibinding and " +
-            "`metroViewModel<T>()` fails at runtime. AGENTS.md Rule 3.",
+            "`metroViewModel<T>()` fails at runtime. See .claude/rules/viewmodel.md.",
         ) { vm ->
           val factory = vm.interfaces(includeNested = true)
             .firstOrNull { intf ->
@@ -86,7 +88,7 @@ class ViewModelArchitectureSpec : DescribeSpec({
         .filter { it.resideInPackage("com.mataku.scrobscrob..") }
         .filter { it.name == "UiState" || it.name.endsWith("UiState") }
         .assertTrue(
-          additionalMessage = "UiState classes must be annotated with @Immutable so Compose can skip recomposition. Replaces the UiStateMustBeImmutable lint detector, which no longer runs on KMP modules.",
+          additionalMessage = "UiState classes must be annotated with @Immutable so Compose can skip recomposition.",
         ) { uiState ->
           uiState.annotations.any { it.name == "Immutable" }
         }
@@ -99,7 +101,7 @@ class ViewModelArchitectureSpec : DescribeSpec({
         .flatMap { it.properties() }
         .filterNot { it.hasPrivateModifier }
         .assertTrue(
-          additionalMessage = "A ViewModel's exposed state must be declared StateFlow<T>, never MutableStateFlow<T>. Keep the mutable instance private, using the explicit backing field (`field = MutableStateFlow(...)`). Replaces the UiStateMustBeStateFlow lint detector, which no longer runs on KMP modules.",
+          additionalMessage = "A ViewModel's exposed state must be declared StateFlow<T>, never MutableStateFlow<T>. Keep the mutable instance private, using the explicit backing field (`field = MutableStateFlow(...)`).",
         ) { property ->
           val declaredType = property.type?.name
           if (declaredType == null) {
@@ -108,6 +110,29 @@ class ViewModelArchitectureSpec : DescribeSpec({
             !declaredType.startsWith("MutableStateFlow")
           }
         }
+    }
+
+    it("ViewModels do not create coroutine scopes, shared flows, backing-property flows or Compose state") {
+      val forbidden = mapOf(
+        "kotlinx.coroutines.CoroutineScope" to "launch from viewModelScope",
+        "kotlinx.coroutines.MainScope" to "launch from viewModelScope",
+        "kotlinx.coroutines.flow.MutableSharedFlow" to
+          "carry one-shot events in the UiState as `events` and remove them with popEvent(event)",
+        "kotlinx.coroutines.channels.Channel" to
+          "carry one-shot events in the UiState as `events` and remove them with popEvent(event)",
+        "kotlinx.coroutines.flow.asStateFlow" to
+          "use an explicit backing field (`field = MutableStateFlow(...)`)",
+        "androidx.compose.runtime.mutableStateOf" to
+          "hold state in a StateFlow with an explicit backing field",
+      )
+      val violations = scope.files
+        .filter { it.name.endsWith("ViewModel") }
+        .flatMap { file ->
+          file.imports.mapNotNull { imp -> forbidden[imp.name]?.let { fix -> "${file.path}: ${imp.name} -> $fix" } }
+        }
+      withClue("See .claude/rules/viewmodel.md. Offending imports:\n" + violations.joinToString("\n")) {
+        violations.shouldBeEmpty()
+      }
     }
   }
 })
