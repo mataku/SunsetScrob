@@ -16,7 +16,7 @@ class RepositoryArchitectureSpec : DescribeSpec({
         .filter { it.resideInPackage("com.mataku.scrobscrob.data.repository..") }
         .flatMap { it.functions() }
         .assertTrue(
-          additionalMessage = "Repository methods should return `kotlinx.coroutines.flow.Flow<T>`. .claude/rules/repository.md.",
+          additionalMessage = "Repository methods should return `kotlinx.coroutines.flow.Flow<T>`. See .claude/rules/repository.md.",
         ) { function -> function.returnType?.name?.startsWith("Flow") == true }
     }
   }

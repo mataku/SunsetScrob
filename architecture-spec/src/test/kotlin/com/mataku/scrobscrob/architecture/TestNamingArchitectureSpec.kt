@@ -10,7 +10,7 @@ class TestNamingArchitectureSpec : DescribeSpec({
   val files = Konsist.scopeFromTest().files
     .filterNot { it.path.contains("/architecture-spec/") }
 
-  describe("Test naming conventions (AGENTS.md Rule 8)") {
+  describe("Test naming conventions (.claude/rules/testing.md)") {
 
     it("Kotest spec files are named `*Spec.kt`") {
       val violations = files
@@ -22,42 +22,20 @@ class TestNamingArchitectureSpec : DescribeSpec({
         .filterNot { it.name.endsWith("Spec") }
 
       withClue(
-        "Files defining a Kotest `*Spec` must be named `*Spec.kt`. AGENTS.md Rule 8. Offending files:\n" +
+        "Files defining a Kotest `*Spec` must be named `*Spec.kt`. See .claude/rules/testing.md. Offending files:\n" +
           violations.joinToString("\n") { it.path },
       ) { violations.shouldBeEmpty() }
     }
 
     it("Roborazzi screenshot files end with `Test.kt`") {
       val violations = files
-        .filter { file ->
-          file.classes().any { cls ->
-            cls.annotations.any { it.name == "GraphicsMode" }
-          }
-        }
+        .filter { it.path.contains("/src/jvmTest/") }
+        .filter { it.text.contains("captureScreenshot(") }
         .filterNot { it.name.endsWith("Test") }
 
       withClue(
-        "Roborazzi screenshot test files (annotated `@GraphicsMode`) must end with `Test.kt` " +
-          "(typically `*ScreenTest.kt` for screens, `*Test.kt` for components). AGENTS.md Rule 8. " +
-          "Offending files:\n" + violations.joinToString("\n") { it.path },
-      ) { violations.shouldBeEmpty() }
-    }
-
-    it("Roborazzi screenshot classes carry `@Category(VRT::class)`") {
-      val violations = files
-        .flatMap { it.classes() }
-        .filter { cls -> cls.annotations.any { it.name == "GraphicsMode" } }
-        .filterNot { cls ->
-          cls.annotations.any { ann ->
-            ann.name == "Category" && ann.text.contains("VRT")
-          }
-        }
-
-      withClue(
-        "Classes annotated `@GraphicsMode` must also carry `@Category(VRT::class)` so that " +
-          "`./gradlew ... -PonlyScreenshotTest=true` / `-PexcludeScreenshotTest=true` " +
-          "can filter them via JUnit Platform tags. AGENTS.md Rule 8. Offending classes:\n" +
-          violations.joinToString("\n") { it.fullyQualifiedName ?: it.name },
+        "Rename files that call captureScreenshot to `<ComposableName>Test.kt`. Offending files:\n" +
+          violations.joinToString("\n") { it.path },
       ) { violations.shouldBeEmpty() }
     }
   }

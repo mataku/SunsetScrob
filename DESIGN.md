@@ -75,7 +75,7 @@ Notes:
   | `onSurfaceColor()`     | `colorScheme().onSurface`                  |
   | `accentColor()`        | per-theme accent (`LightLime` / `DeepOcean` / `LastFmColor`) |
 
-  Direct `MaterialTheme.colorScheme.*` access is banned outside `:ui_common` by the `PreferLocalAppThemeColor` lint detector. If a role you need isn't exposed yet, add a new `<role>Color()` extension in `SunsetTheme.kt` rather than reaching into `MaterialTheme.colorScheme`.
+  Direct `MaterialTheme.colorScheme.*` access is impossible outside `:ui_common`, because the Material 3 import is rejected by `ModuleDependencyArchitectureSpec`. If a role you need isn't exposed yet, add a new `<role>Color()` extension in `SunsetTheme.kt` rather than reaching into `MaterialTheme.colorScheme`.
 - Reach into `Colors.X` (the raw palette) **only** inside `style/` definitions or for theme-agnostic constants like the heart color. New screens should not import `Colors` directly.
 - Status-bar tints use `Colors.StatusBarDark` / `Colors.StatusBarLight` (semi-transparent overlays, not solid colors).
 
@@ -217,8 +217,6 @@ object SunsetText {
 }
 ```
 
-No suppression is needed on `operator fun invoke`: detekt's `ComposableNaming` rule (the successor to Slack's deleted `ComposeNamingUppercase`/`ComposeNamingLowercase` pair) explicitly exempts operator functions, since their name is fixed by the language and the naming convention doesn't apply — see `Naming.kt` in `io.nlopez.compose.rules:detekt`, `if (function.isOperator) return`.
-
 Keep the public API minimal.
 Add parameters only when multiple call sites need them; if `SunsetTextStyle.X.copy(...)` already absorbs the difference, don't expose it.
 Add later when a real second call site appears.
@@ -282,7 +280,7 @@ See `.claude/rules/viewmodel.md` for the assisted-injection pattern on the VM si
 When SunsetScrob needs Nav 3 functionality that the current DSL doesn't expose (a new entry decorator, a multi-back-stack shape, a different host, etc.), mirror the SunsetX flow:
 
 1. **Wrapper**: add the API under `ui_common/.../navigation/SunsetX.kt`. Keep the public surface minimal — accept only what real call sites need; add parameters later when a second call site appears.
-2. **Spec**: extend `NavigationArchitectureSpec` if the new API introduces a constraint that should hold across the project (e.g. "only `*Navigation.kt` may call X", "all implementations of Y must be `@Immutable`"). Architecture rules are mechanical — encoded as Konsist, not left to review (see `feedback_mechanize_conventions`).
+2. **Spec**: extend `NavigationArchitectureSpec` if the new API introduces a constraint that should hold across the project (e.g. "only `*Navigation.kt` may call X", "all implementations of Y must be `@Immutable`"). Architecture rules are mechanical — encoded as Konsist, not left to review.
 3. **Migrate**: grep `androidx.navigation3.X`, replace call sites with the wrapper, confirm `:architecture-spec:test` stays green.
 
 Don't add `androidx.navigation3.*` imports to feature/`:app` modules even temporarily — introduce the wrapper first.
@@ -378,22 +376,18 @@ The `*Navigation.kt` files keep their `destination<*Key>` registrations for the 
 - Use `SunsetTextStyle` entries for text; extend it when a new role is needed.
 - Use `SunsetImage` for any remote image.
 - Use `SunsetX` wrappers from `:ui_common` for any Material 3 component. If `:ui_common` doesn't expose what you need, add a wrapper there (see "Adding a new wrapper" above) — don't introduce a one-off material3 import.
-- Reuse `:ui_common` organisms/molecules; if the same widget appears in a second feature module, promote it to `:ui_common` instead of duplicating.
+- Reuse `:ui_common` components; if the same widget appears in a second feature module, promote it to `:ui_common` instead of duplicating.
 - Use `SunsetThemePreview` (not `SunsetTheme`) inside `@Preview` composables — it skips ripple wiring that previews don't need and provides the `SunsetSurface` background so previews don't need their own `Surface { }` wrapper.
 - For list-then-detail flows that need to adapt to tablet, branch on `isCompactWidth()` and use `SunsetListDetailScaffold` for the expanded path. Ship a `*PaneScreen` variant alongside the standalone `*Screen` (fixed 280.dp peek + translucent sheet) and pass `useSharedElement = false` / `id = ""` inside the scaffold so shared element transitions stay disabled in two-pane mode.
 
 **Don't**
 
-- Don't import `androidx.compose.material3.*` from a feature or `:app` module. `ModuleDependencyArchitectureSpec` fails CI in `:app`; in a KMP feature module the import doesn't resolve at all, because material3 is declared only by `:ui_common` and `:test_helper:integration`. If you truly need to (rare — usually means a wrapper is missing), that means a new wrapper belongs in `:ui_common` instead.
-- Don't add `libs.jetbrains.compose.material3` to a feature module's `build.gradle.kts`. Foundation primitives come from `compose.foundation`, animation from `compose.animation`; material3 belongs to `:ui_common`, and `ModuleDependencyArchitectureSpec` fails the build if it leaks elsewhere.
-- Don't hard-code `Color(0xFF…)` at a call site. Add it to `Colors` (or a per-theme `*Color` object) and wire it through `ColorScheme`.
-- Don't construct one-off `TextStyle(...)` literals; extend `SunsetTextStyle`.
-- Don't read raw palette objects (`Colors`, `DarkColor`, …) from feature modules. Go through `LocalAppTheme.current.<role>Color()`.
-- Don't use `AsyncImage` / `Image(painter = rememberAsyncImagePainter(...))` directly — go through `SunsetImage` so placeholder, crossfade, error, and shape conventions stay consistent.
+Material 3 imports, Coil's Compose API, `Color(0x…)` and `TextStyle(...)` outside `:ui_common` are rejected by `ModuleDependencyArchitectureSpec` and `DesignSystemArchitectureSpec`.
+
+- Don't read raw palette objects (`Colors`, `DarkColor`, …) from feature modules, except theme-agnostic constants such as `Colors.Heart`. Go through `LocalAppTheme.current.<role>Color()`.
 - Don't introduce a new bottom bar, top bar, or back button. Use the existing `SunsetNavigationBar` / `NavigationHeader` / `ContentHeader` / `CircleBackButton`.
 - Don't override `LocalRippleConfiguration` locally; `SunsetTheme` already picks the right alpha per `isLight`.
 - Don't add a new theme that needs its own `ColorScheme` without also adding a dedicated `*Color` object alongside `DarkColor` / `LightColor` / `LastFmDarkColor` and updating `accentColor()` + `colorScheme()` in `SunsetTheme.kt`. (`FOLLOW_SYSTEM` is the exception — it intentionally has no scheme of its own and resolves to `DARK`/`LIGHT` at composition time via `AppTheme.resolve(...)`.)
-- Don't import `androidx.compose.material3.adaptive.*` outside `:ui_common`. Consume `SunsetListDetailScaffold`, `rememberSunsetListDetailScaffoldState`, and `isCompactWidth()` instead. Enforced by `ModuleDependencyArchitectureSpec`.
 - Don't pass `scaffoldDirective` to `rememberListDetailPaneScaffoldNavigator` to flip `maxHorizontalPartitions` based on selection — the navigator's `navigateTo` is `suspend` and the resulting async-vs-sync split produces a single-pane Detail flash on tap. Use the `(directive, value, ...)` overload via `SunsetListDetailScaffold` instead.
 
 ## Authentication (Last.fm web auth)
@@ -424,4 +418,4 @@ The `cb` URL and the `data` element of the manifest intent-filter must change to
 `LastFmWebAuthLauncher` is the test seam: the smoke-test graph excludes `AuthModule` and binds a fake that returns a fixed token synchronously, so instrumentation tests never open a browser or reach the network: the Last.fm API is served by `MockApiModule`, the browser round-trip by `FakeWebAuthModule`, and artwork by `FakeImageLoaderModule` (Coil `FakeImageLoaderEngine`).
 See `.claude/rules/smoke-testing.md`.
 
-`SessionRepository.webAuthUrl()` is a `Flow<String>` rather than a plain accessor because the API key lives in `:data:api`'s `BuildConfig`, which feature modules may not import, and `RepositoryArchitectureSpec` keeps repository interfaces Flow-shaped.
+`SessionRepository.webAuthUrl()` is a `Flow<String>` rather than a plain accessor because the API key lives in `:data:api`'s generated `LastFmApiCredentials`, which feature modules may not import, and `RepositoryArchitectureSpec` keeps repository interfaces Flow-shaped.
