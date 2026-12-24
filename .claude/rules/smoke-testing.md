@@ -131,6 +131,7 @@ Conventions used by the existing flow:
 - `AppSmokeTest` calls `composeRule.activityRule.scenario.recreate()` on a detail screen and re-asserts the same anchor. This covers Activity recreation (configuration change), where `SunsetNavBackStack` must restore the `@Serializable` key and the ViewModel survives via the retained store. It does not cover process death; that would need separate tooling and is out of scope.
 - `AppSmokeTest` finishes with Account → Logout → confirm, and waits for the sign-in button. `resetDataStores()` logs out behind the UI, so this is the only place the dialog, `AccountViewModel.logout` and the authentication gate run end to end.
 - Before that, `AppSmokeTest` opens Account → Privacy policy. It is the only step that constructs a real `android.webkit.WebView`; the JVM screenshot tests render `SunsetWebView` as an empty `Box`. The page is remote, so the test asserts only that the screen is reached (back icon, title) and never waits for the page to load.
+- `AppSmokeTest` scrolls the Scrobble list to its loading footer twice, covering paging. `recent_tracks.json` is returned for every page and declares `totalPages` 3; when editing it, keep `TRACKS_PER_PAGE` in step with its row count.
 - Never pace a flow with `Thread.sleep`. `performClick` and the `waitUntil*` helpers already synchronise with Compose's idle state, so a fixed delay only adds run time; wait on a fixture anchor instead.
 - `TIMEOUT_MS` is `2_000L` in `AppSmokeTest` and `5_000L` in the tablet / web-auth tests. The phone value is deliberately tight (see PR #1112); raise it only with a measured reason.
 
@@ -147,6 +148,7 @@ Conventions used by the existing flow:
 - Gradle/UTP owns the emulator lifecycle (boot, install, run, tear down) instead of `reactivecircus/android-emulator-runner`. The previous runner was prone to "device offline" failures mid-test under combined `adb screenrecord` + UTP load.
 - The AVD cache is handled by the `restore-avd-cache` / `save-avd-cache` composite actions described above, keyed per variant (`phone` / `tablet`). Gradle caches go through `restore-gradle-cache` / `save-gradle-cache` with `cache-key: smoke`.
 - Failures upload `**/build/reports/androidTests/**`, `**/build/outputs/androidTest-results/**`, and `**/build/intermediates/managed_device_android_test_additional_output/**` as artifacts named `smoke-test-reports-{phone|tablet}` (7-day retention).
+- On a failure the additional output holds `<TestClass>-<method>-failed.png` from `TestScreenshotRule` and `<nanoTime>_ui.txt`, the View and Compose semantics hierarchy that Compose UI test writes because `ApplicationConventionPlugin` passes `androidx.compose.ui.test.failure.isUiHierarchyCaptureEnabled`. Compose's own screenshot capture stays off, since it would duplicate the first file.
 
 ## Gotchas worth remembering
 
