@@ -113,7 +113,7 @@ ui_common/.../
     designsystem/ — Material 3 wrappers (SunsetText, SunsetButton,
                     SunsetTextButton, SunsetIcon, SunsetIconButton,
                     SunsetIconToggleButton, SunsetSurface, SunsetTopAppBar,
-                    SunsetTextField, SunsetImage, SunsetNavigationBar,
+                    SunsetImage, SunsetNavigationBar,
                     SunsetScaffold, SunsetSnackbarHost, SunsetTabRow,
                     SunsetTab, SunsetSwitch, SunsetChip,
                     SunsetCircularProgressIndicator, SunsetHorizontalDivider,

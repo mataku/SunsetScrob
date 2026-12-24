@@ -1,6 +1,8 @@
 package com.mataku.scrobscrob.app.testing
 
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasContentDescription
@@ -10,6 +12,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.platform.app.InstrumentationRegistry
 import com.mataku.scrobscrob.app.ui.top.MainActivity
@@ -53,6 +56,16 @@ class AppSmokeTest {
     composeRule.waitUntilExactlyOneExists(hasContentDescription("artwork image"), TIMEOUT_MS)
     pressBack()
     composeRule.waitUntilExactlyOneExists(hasText("Home"), TIMEOUT_MS)
+
+    // Scrobble tab: reaching the loading footer fetches the next page. Every page is the same
+    // fixture, so "Supernova", its first row, shows up again where the footer was. Going through it
+    // twice proves that the footer triggers again after a page has been appended.
+    scrollScrobblesTo(index = TRACKS_PER_PAGE)
+    composeRule.waitUntilExactlyOneExists(hasText("Supernova"), TIMEOUT_MS)
+    scrollScrobblesTo(index = TRACKS_PER_PAGE * 2)
+    composeRule.waitUntilExactlyOneExists(hasText("Supernova"), TIMEOUT_MS)
+    scrollScrobblesTo(index = 0)
+    composeRule.waitUntilExactlyOneExists(hasText("Supernova"), TIMEOUT_MS)
 
     // Switch to Album tab on Home, tap an album, verify AlbumScreen opens, then back.
     composeRule.onNodeWithText("Album").performClick()
@@ -127,6 +140,16 @@ class AppSmokeTest {
     composeRule.waitUntilExactlyOneExists(hasText(signInLabel()), TIMEOUT_MS)
   }
 
+  // The Home pager is scrollable and contains the same rows, so the list is told apart by its axis.
+  private fun scrollScrobblesTo(index: Int) {
+    composeRule
+      .onNode(
+        SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange) and
+          hasAnyDescendant(hasText("Supernova")),
+      )
+      .performScrollToIndex(index)
+  }
+
   private fun pressBack() {
     composeRule.runOnUiThread {
       composeRule.activity.onBackPressedDispatcher.onBackPressed()
@@ -135,5 +158,8 @@ class AppSmokeTest {
 
   private companion object {
     const val TIMEOUT_MS = 2_000L
+
+    // Row count of recent_tracks.json; the loading footer sits right after the loaded rows.
+    const val TRACKS_PER_PAGE = 51
   }
 }

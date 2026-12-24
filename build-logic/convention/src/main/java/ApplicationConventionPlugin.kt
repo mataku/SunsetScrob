@@ -98,6 +98,10 @@ class ApplicationConventionPlugin : Plugin<Project> {
           // (e.g. ScreenRecordRule output) back to
           // build/outputs/managed_device_android_test_additional_output/.
           testInstrumentationRunnerArguments["useTestStorageService"] = "true"
+          // Compose can capture a screenshot too, but TestScreenshotRule already does and names the
+          // file after the test, so only the UI hierarchy is enabled here.
+          testInstrumentationRunnerArguments["androidx.compose.ui.test.failure.isUiHierarchyCaptureEnabled"] =
+            "true"
           proguardFiles(
             getDefaultProguardFile("proguard-android-optimize.txt"),
             "proguard-rules.pro"

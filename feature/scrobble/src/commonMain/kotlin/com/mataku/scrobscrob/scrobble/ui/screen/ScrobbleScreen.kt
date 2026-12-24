@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -33,6 +34,14 @@ import com.mataku.scrobscrob.ui_common.component.designsystem.SunsetTopAppBarScr
 import com.mataku.scrobscrob.ui_common.component.designsystem.rememberSunsetListDetailScaffoldState
 import com.mataku.scrobscrob.ui_common.style.isCompactWidth
 import kotlinx.collections.immutable.ImmutableList
+
+// Non-scroll caching stays off, as in the default window: otherwise the first layout would also
+// compose rows below the fold and request their artwork.
+private val ScrobbleCacheWindow = LazyLayoutCacheWindow(
+  aheadFraction = 0.5f,
+  behindFraction = 0.5f,
+  isNonScrollCachingEnabled = false,
+)
 
 @Composable
 fun ScrobbleScreen(
@@ -140,6 +149,7 @@ private fun ScrobbleContent(
 ) {
   LazyColumn(
     state = lazyListState,
+    cacheWindow = ScrobbleCacheWindow,
     content = {
       itemsIndexed(
         items = recentTracks,

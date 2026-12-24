@@ -63,6 +63,29 @@ class ScrobbleViewModelSpec : DescribeSpec({
       viewModel.uiState.value.hasNext shouldBe false
     }
 
+    it("requests each page once, appends it in order and stops after the last page") {
+      val repository = mockk<ScrobbleRepository>()
+      listOf("Drama", "Trick or Trick", "Supernova").forEachIndexed { index, name ->
+        coEvery { repository.recentTracks(page = index + 1) } returns flowOf(
+          RecentTracks(
+            tracks = persistentListOf(recentTrack(name)),
+            pagingAttr = PagingAttr(totalPages = "3"),
+          ),
+        )
+      }
+
+      val viewModel = ScrobbleViewModel(repository)
+      repeat(3) { viewModel.fetchRecentTracks() }
+
+      viewModel.uiState.value.let { state ->
+        state.recentTracks.map { it.name } shouldBe listOf("Drama", "Trick or Trick", "Supernova")
+        state.hasNext shouldBe false
+      }
+      (1..3).forEach { page ->
+        coVerify(exactly = 1) { repository.recentTracks(page = page) }
+      }
+    }
+
     it("emits a Scrobble Error event when fetching fails") {
       val repository = mockk<ScrobbleRepository>()
       coEvery { repository.recentTracks(page = 1) } returns flow {
@@ -93,6 +116,46 @@ class ScrobbleViewModelSpec : DescribeSpec({
 
       viewModel.uiState.value.recentTracks[0].name shouldBe "Trick or Trick"
       viewModel.uiState.value.isRefreshing shouldBe false
+    }
+
+    it("keeps the paging position when the first track is unchanged") {
+      val repository = mockk<ScrobbleRepository>()
+      listOf("Drama", "Trick or Trick", "Supernova").forEachIndexed { index, name ->
+        coEvery { repository.recentTracks(page = index + 1) } returns flowOf(
+          RecentTracks(
+            tracks = persistentListOf(recentTrack(name, date = "date $name")),
+            pagingAttr = PagingAttr(totalPages = "3"),
+          ),
+        )
+      }
+
+      val viewModel = ScrobbleViewModel(repository)
+      viewModel.fetchRecentTracks()
+      viewModel.refresh()
+      viewModel.fetchRecentTracks()
+
+      viewModel.uiState.value.recentTracks.map { it.name } shouldBe
+        listOf("Drama", "Trick or Trick", "Supernova")
+    }
+
+    it("restarts paging from the second page when the first track changes") {
+      val repository = mockk<ScrobbleRepository>()
+      val pagingAttr = PagingAttr(totalPages = "3")
+      coEvery { repository.recentTracks(page = 1) } returnsMany listOf(
+        flowOf(RecentTracks(persistentListOf(recentTrack("Drama", date = "1")), pagingAttr)),
+        flowOf(RecentTracks(persistentListOf(recentTrack("Supernova", date = "2")), pagingAttr)),
+      )
+      coEvery { repository.recentTracks(page = 2) } returns flowOf(
+        RecentTracks(persistentListOf(recentTrack("Trick or Trick")), pagingAttr),
+      )
+
+      val viewModel = ScrobbleViewModel(repository)
+      viewModel.fetchRecentTracks()
+      viewModel.refresh()
+      viewModel.fetchRecentTracks()
+
+      viewModel.uiState.value.recentTracks.map { it.name } shouldBe
+        listOf("Supernova", "Trick or Trick")
     }
 
     it("does nothing when already loading or refreshing") {
