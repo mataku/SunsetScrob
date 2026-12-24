@@ -109,6 +109,16 @@ jobs:
               echo "| \`$module\` | $s/$c ($(ratio "$s" "$c")) | $sc/$tc ($(ratio "$sc" "$tc")) | $sa/$ta ($(ratio "$sa" "$ta")) |"
             done
           } >> "$GITHUB_STEP_SUMMARY"
+      # Compiler output is named after the Kotlin module, e.g. `SunsetScrob:core-module.json`, and
+      # upload-artifact rejects paths that contain a colon.
+      - name: Replace colons in report file names
+        if: always()
+        run: |
+          set -euo pipefail
+          while IFS= read -r -d '' f; do
+            name=${f##*/}
+            mv "$f" "${f%/*}/${name//:/_}"
+          done < <(find . -type f -name '*:*' \( -path '*/build/compose_reports/*' -o -path '*/build/compose_metrics/*' \) -print0)
       - name: Upload compose reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
