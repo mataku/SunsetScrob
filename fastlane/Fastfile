@@ -68,6 +68,7 @@ platform :android do
     supply(
       aab: 'app/build/outputs/bundle/release/app-release.aab',
       track: 'internal',
+      rollout: '0.5',
       skip_upload_metadata: false,
       skip_upload_images: true,
       skip_upload_screenshots: true,
